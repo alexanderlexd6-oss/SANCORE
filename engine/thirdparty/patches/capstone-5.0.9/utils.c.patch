@@ -1,0 +1,22 @@
+--- a/utils.c
++++ b/utils.c
+@@ -115,8 +115,8 @@ unsigned int binsearch_IndexTypeEncoding(const struct IndexType *index, size_t s
+ /// Reads 4 bytes in the endian order specified in MI->cs->mode.
+ uint32_t readBytes32(MCInst *MI, const uint8_t *Bytes)
+ {
+-	assert(MI && Bytes);
+ 	uint32_t Insn;
++	assert(MI && Bytes);
+ 	if (MODE_IS_BIG_ENDIAN(MI->csh->mode))
+ 		Insn = (Bytes[3] << 0) | (Bytes[2] << 8) | (Bytes[1] << 16) |
+ 		       ((uint32_t)Bytes[0] << 24);
+@@ -129,8 +129,8 @@ uint32_t readBytes32(MCInst *MI, const uint8_t *Bytes)
+ /// Reads 2 bytes in the endian order specified in MI->cs->mode.
+ uint16_t readBytes16(MCInst *MI, const uint8_t *Bytes)
+ {
+-	assert(MI && Bytes);
+ 	uint16_t Insn;
++	assert(MI && Bytes);
+ 	if (MODE_IS_BIG_ENDIAN(MI->csh->mode))
+ 		Insn = (Bytes[0] << 8) | Bytes[1];
+ 	else

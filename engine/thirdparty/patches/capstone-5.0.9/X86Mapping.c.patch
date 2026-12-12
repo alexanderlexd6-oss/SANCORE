@@ -1,0 +1,11 @@
+--- a/arch/X86/X86Mapping.c
++++ b/arch/X86/X86Mapping.c
+@@ -24,7 +24,7 @@ const uint64_t arch_masks[9] = {
+ 	0,
+ 	0xffffffff,	// 32bit
+ 	0, 0, 0,
+-	0xffffffffffffffffLL	// 64bit
++	0xffffffffffffffffi64	// 64bit
+ };
+ 
+ static const x86_reg sib_base_map[] = {

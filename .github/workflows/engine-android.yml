@@ -1,0 +1,174 @@
+name: Motor Android (gtasa-pc-matching, arm64)
+# Compila el port de Linux de gtasa-pc-matching (engine/) para Android arm64 con el NDK: libmain.so + SDL2 + OpenAL Soft.
+# No lleva archivos del juego; las cabeceras de RenderWare/EAX/DirectX vienen del zip de herramientas publico del proyecto.
+permissions:
+  contents: write
+
+# One build per commit: a manual run on the same commit replaces the push run instead of storing everything twice.
+concurrency:
+  group: engine-android-${{ github.sha }}
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'engine/**'
+      - '.github/workflows/engine-android.yml'
+
+env:
+  SDL_VER: 2.30.9
+  AL_VER: 1.23.1
+  OGG_VER: 1.3.5
+  VORBIS_VER: 1.3.7
+  LIBS: ${{ github.workspace }}/android-libs
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: NDK
+        run: |
+          echo "NDK=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+          ls "$ANDROID_NDK_LATEST_HOME" | head; cat "$ANDROID_NDK_LATEST_HOME/source.properties" | head -3
+          sudo apt-get update -q && sudo apt-get install -y -q ninja-build pkg-config unzip
+
+      - name: Zip de herramientas (cabeceras RenderWare, EAX, DirectX)
+        run: |
+          set -e
+          cd engine
+          sha=$(cat tools/deps-zip.sha256)
+          curl -fsSL --retry 5 --retry-all-errors --retry-max-time 300 -o /tmp/gtasa-buildtools.zip "https://gtasa.alma.mu/gtasa-buildtools.zip?v=$sha"
+          echo "$sha  /tmp/gtasa-buildtools.zip" | sha256sum -c
+          unzip -q /tmp/gtasa-buildtools.zip
+          ls deps | head -30
+          ls deps/rw36/RW36/Graphics/rwsdk/include/d3d9 | head -3
+
+      - name: Bibliotecas en cache
+        id: libs
+        uses: actions/cache@v4
+        with:
+          path: android-libs
+          key: android-libs-v1-${{ env.SDL_VER }}-${{ env.AL_VER }}-${{ env.OGG_VER }}-${{ env.VORBIS_VER }}
+
+      - name: SDL2, OpenAL Soft, ogg y vorbis para Android arm64
+        if: steps.libs.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          mkdir -p "$LIBS/src" && cd "$LIBS/src"
+          TC="-DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$LIBS -DCMAKE_FIND_ROOT_PATH=$LIBS -DBUILD_SHARED_LIBS=ON -G Ninja"
+          dl() { curl -fsSL --retry 5 --retry-all-errors -o "$2" "$1"; tar xf "$2"; }
+          dl https://github.com/libsdl-org/SDL/releases/download/release-$SDL_VER/SDL2-$SDL_VER.tar.gz sdl.tgz
+          dl https://github.com/kcat/openal-soft/archive/refs/tags/$AL_VER.tar.gz al.tgz
+          dl https://downloads.xiph.org/releases/ogg/libogg-$OGG_VER.tar.gz ogg.tgz
+          dl https://downloads.xiph.org/releases/vorbis/libvorbis-$VORBIS_VER.tar.gz vorbis.tgz
+          cmake -S SDL2-$SDL_VER -B b-sdl $TC -DSDL_STATIC=OFF -DSDL_TEST=OFF
+          cmake --build b-sdl && cmake --install b-sdl
+          cmake -S openal-soft-$AL_VER -B b-al $TC -DALSOFT_UTILS=OFF -DALSOFT_EXAMPLES=OFF -DALSOFT_TESTS=OFF -DALSOFT_INSTALL_EXAMPLES=OFF -DALSOFT_INSTALL_UTILS=OFF -DALSOFT_BACKEND_OPENSL=ON -DALSOFT_BACKEND_WAVE=OFF -DALSOFT_REQUIRE_OPENSL=ON
+          cmake --build b-al && cmake --install b-al
+          cmake -S libogg-$OGG_VER -B b-ogg $TC
+          cmake --build b-ogg && cmake --install b-ogg
+          cmake -S libvorbis-$VORBIS_VER -B b-vorbis $TC
+          cmake --build b-vorbis && cmake --install b-vorbis
+          # OpenGL ES 2 y EGL son del sistema (NDK): pkg-config no los conoce
+          mkdir -p "$LIBS/lib/pkgconfig"
+          printf 'Name: glesv2\nDescription: OpenGL ES 2\nVersion: 3.2\nLibs: -lGLESv2\n' > "$LIBS/lib/pkgconfig/glesv2.pc"
+          printf 'Name: egl\nDescription: EGL\nVersion: 1.5\nLibs: -lEGL\n' > "$LIBS/lib/pkgconfig/egl.pc"
+          find "$LIBS" -name '*.pc' -o -name 'lib*.so' | sort
+
+      - name: CMake
+        run: |
+          set -eo pipefail
+          export PKG_CONFIG_LIBDIR="$LIBS/lib/pkgconfig"
+          cd engine
+          cmake -S port/linux -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_FIND_ROOT_PATH="$LIBS" -DGTASA_PORT_ARCH=aarch64 -DGTASA_PORT_WINDOW=sdl2 -DGTASA_PORT_RENDERER=gles2 \
+            -DGTASA_PORT_VULKAN=off -DGTASA_PORT_AUDIO=openal -DGTASA_PORT_USERTRACKS=null -DGTASA_PORT_MOVIES=null 2>&1 | tee ../cmake.log
+
+      - name: Compilar
+        run: |
+          cd engine
+          set +e
+          cmake --build build -- -k 0 > ../build.log 2>&1
+          echo "estado: $?"
+          grep -c "error:" ../build.log || true
+          grep -E "error:|undefined (reference|symbol)|FAILED" ../build.log | sed 's/^.*engine\///' | sort | uniq -c | sort -rn | head -60
+          ls -la build/*.so 2>/dev/null
+
+      - name: Resolver direcciones de un crash (engine/tools/resolve.txt)
+        run: |
+          cd engine
+          S=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-symbolizer
+          B=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin
+          $B/llvm-nm -S -C build/libmain.so | grep -E 'PortAndroid(CleoDigits|Phone|HasGun|Veh)|__stack_chk_fail'
+          $B/llvm-objdump -d --disassemble-symbols=PortAndroidCleoDigits build/libmain.so | head -60
+          $B/llvm-readelf -SW build/libmain.so | grep -E ' \.text| \.symtab| \.dynsym'
+          [ -f tools/resolve.txt ] && for a in $(cat tools/resolve.txt); do echo "== $a"; "$S" -f -C --obj=build/libmain.so $a | head -4; done || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: engine-android-logs
+          path: |
+            cmake.log
+            build.log
+          retention-days: 1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-android-libs
+          path: |
+            engine/build/libmain.so
+            android-libs/lib/*.so
+          if-no-files-found: warn
+          retention-days: 1
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          validate-wrappers: false
+      - name: Empaquetar APK (menu + motor)
+        run: |
+          set -eo pipefail
+          J=app/android/app/src/main/jniLibs/arm64-v8a
+          mkdir -p $J
+          cp engine/build/libmain.so $J/
+          for f in android-libs/lib/lib*.so; do cp -L "$f" "$J/$(basename "$f")"; done
+          NDKBIN=$(ls -d $ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/*/bin)
+          for f in $J/*.so; do echo "== $f"; $NDKBIN/llvm-readelf -d "$f" | grep -E "NEEDED|SONAME"; done
+          for f in $J/*.so; do for n in $($NDKBIN/llvm-readelf -d "$f" | grep NEEDED | sed 's/.*\[\(.*\)\]/\1/'); do
+            case $n in libc.so|libm.so|libdl.so|liblog.so|libandroid.so|libEGL.so|libGLESv2.so|libGLESv1_CM.so|libOpenSLES.so|libc++_shared.so|libstdc++.so) ;; *) [ -f $J/$n ] || { echo "FALTA $n (pedida por $f)"; exit 1; } ;; esac
+          done; done
+          ls -la $J
+          gradle --no-daemon -p app/android :app:assembleDebug 2>&1 | tail -40
+          ls -la app/android/app/build/outputs/apk/debug/
+          cp app/android/app/build/outputs/apk/debug/app-debug.apk app/android/app/build/outputs/apk/debug/SANCORE.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SANCORE
+          path: app/android/app/build/outputs/apk/debug/SANCORE.apk
+          retention-days: 14
+          overwrite: true
+
+      - name: Publicar la beta (Release)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=v0.1.0-beta
+          APK=app/android/app/build/outputs/apk/debug/SANCORE.apk
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" --prerelease --target "${{ github.sha }}" \
+              --title "SANCORE v0.1.0 beta" \
+              --notes "Primera beta de SANCORE. Necesitas tu propia copia de GTA San Andreas de PC (no se incluye). Consulta los requisitos y el aviso legal en el README. APK de depuración (debug)."
+          fi

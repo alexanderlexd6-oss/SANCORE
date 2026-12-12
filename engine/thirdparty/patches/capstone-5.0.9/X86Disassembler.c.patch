@@ -1,0 +1,59 @@
+--- a/arch/X86/X86Disassembler.c
++++ b/arch/X86/X86Disassembler.c
+@@ -226,15 +226,15 @@ static void translateImmediate(MCInst *mcInst, uint64_t immediate,
+ 						break;
+ 					case 1:
+ 						if(immediate & 0x80)
+-							immediate |= ~(0xffull);
++							immediate |= ~((uint64_t)0xff);
+ 						break;
+ 					case 2:
+ 						if(immediate & 0x8000)
+-							immediate |= ~(0xffffull);
++							immediate |= ~((uint64_t)0xffff);
+ 						break;
+ 					case 4:
+ 						if(immediate & 0x80000000)
+-							immediate |= ~(0xffffffffull);
++							immediate |= ~((uint64_t)0xffffffff);
+ 						break;
+ 					case 8:
+ 						break;
+@@ -242,15 +242,15 @@ static void translateImmediate(MCInst *mcInst, uint64_t immediate,
+ 				break;
+ 			case ENCODING_IB:
+ 				if (immediate & 0x80)
+-					immediate |= ~(0xffull);
++					immediate |= ~((uint64_t)0xff);
+ 				break;
+ 			case ENCODING_IW:
+ 				if (immediate & 0x8000)
+-					immediate |= ~(0xffffull);
++					immediate |= ~((uint64_t)0xffff);
+ 				break;
+ 			case ENCODING_ID:
+ 				if (immediate & 0x80000000)
+-					immediate |= ~(0xffffffffull);
++					immediate |= ~((uint64_t)0xffffffff);
+ 				break;
+ 		}
+ 	} // By default sign-extend all X86 immediates based on their encoding.
+@@ -260,15 +260,15 @@ static void translateImmediate(MCInst *mcInst, uint64_t immediate,
+ 				break;
+ 			case ENCODING_IB:
+ 				if(immediate & 0x80)
+-					immediate |= ~(0xffull);
++					immediate |= ~((uint64_t)0xff);
+ 				break;
+ 			case ENCODING_IW:
+ 				if(immediate & 0x8000)
+-					immediate |= ~(0xffffull);
++					immediate |= ~((uint64_t)0xffff);
+ 				break;
+ 			case ENCODING_ID:
+ 				if(immediate & 0x80000000)
+-					immediate |= ~(0xffffffffull);
++					immediate |= ~((uint64_t)0xffffffff);
+ 				break;
+ 			case ENCODING_IO:
+ 				break;

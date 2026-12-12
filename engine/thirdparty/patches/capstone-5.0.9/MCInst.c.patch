@@ -1,0 +1,58 @@
+--- a/MCInst.c
++++ b/MCInst.c
+@@ -33,8 +33,11 @@ void MCInst_Init(MCInst *inst)
+ 	inst->assembly[0] = '\0';
+ 	inst->wasm_data.type = WASM_OP_INVALID;
+ 	inst->xAcquireRelease = 0;
+-	for (int i = 0; i < MAX_MC_OPS; ++i)
+-		inst->tied_op_idx[i] = -1;
++	{
++		int i;
++		for (i = 0; i < MAX_MC_OPS; ++i)
++			inst->tied_op_idx[i] = -1;
++	}
+ }
+ 
+ void MCInst_clear(MCInst *inst)
+@@ -45,8 +48,8 @@ void MCInst_clear(MCInst *inst)
+ // does not free @Op
+ void MCInst_insert0(MCInst *inst, int index, MCOperand *Op)
+ {
+-	assert(index < MAX_MC_OPS);
+ 	int i;
++	assert(index < MAX_MC_OPS);
+ 
+ 	for(i = inst->size; i > index; i--)
+ 		//memcpy(&(inst->Operands[i]), &(inst->Operands[i-1]), sizeof(MCOperand));
+@@ -197,8 +200,9 @@ MCOperand *MCOperand_CreateImm1(MCInst *mcInst, int64_t Val)
+ 
+ void MCOperand_CreateImm0(MCInst *mcInst, int64_t Val)
+ {
++	MCOperand *op;
+ 	assert(mcInst->size < MAX_MC_OPS);
+-	MCOperand *op = &(mcInst->Operands[mcInst->size]);
++	op = &(mcInst->Operands[mcInst->size]);
+ 	mcInst->size++;
+ 
+ 	op->MachineOperandType = kImmediate;
+@@ -211,7 +215,8 @@ bool MCInst_isPredicable(const MCInstrDesc *MIDesc)
+ {
+ 	const MCOperandInfo *OpInfo = MIDesc->OpInfo;
+ 	unsigned NumOps = MIDesc->NumOperands;
+-	for (unsigned i = 0; i < NumOps; ++i) {
++	unsigned i;
++	for (i = 0; i < NumOps; ++i) {
+ 		if (MCOperandInfo_isPredicate(&OpInfo[i])) {
+ 			return true;
+ 		}
+@@ -253,8 +258,9 @@ void MCInst_handleWriteback(MCInst *MI, const MCInstrDesc *InstDesc)
+ /// (operand is tying destination).
+ bool MCInst_opIsTied(const MCInst *MI, unsigned OpNum)
+ {
++	int i;
+ 	assert(OpNum < MAX_MC_OPS && "Maximum number of MC operands exceeded.");
+-	for (int i = 0; i < MAX_MC_OPS; ++i) {
++	for (i = 0; i < MAX_MC_OPS; ++i) {
+ 		if (MI->tied_op_idx[i] == OpNum)
+ 			return true;
+ 	}

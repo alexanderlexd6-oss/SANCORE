@@ -1,0 +1,185 @@
+#include "FileMgr.h"
+#include <rwcore.h>
+#include <direct.h>
+#include <stdio.h>
+#include <string.h>
+
+// InitUserDirectories, the PC's own, which isn't on Android
+#include "../win/osw.h"
+
+#if defined(GTA_PORT)
+// The ports' handles (#4849): the FILE pointer shifted right a bit. The original's callers test a handle for failure
+// with `<= 0` (LoadDecisionMaker, text.cpp, fxLoad, the bank loader...) or for success with `> 0`, which holds for any
+// pointer below 2 GB, where PC's heap is. On 32-bit Linux a FILE can be above it (one from a thread's malloc arena),
+// so the bare pointer is a negative s_native and a file that opened is taken as missing: every decision maker came
+// out empty, so the player's group never answered the leader getting into a car. A FILE is at least 4-byte aligned,
+// so the shift loses nothing, and any pointer becomes a positive number (NULL stays 0)
+#define FILE_HANDLE(fp) ((s_native)((u_native)(fp) >> 1))
+#define HANDLE_FILE(id) ((FILE *)((u_native)(id) << 1))
+#else
+#define FILE_HANDLE(fp) ((s_native)(fp))
+#define HANDLE_FILE(id) ((FILE *)(id))
+#endif
+
+// Android defines ms_dualLayer and ms_layerStart after the two names: the .bss has them after the names, which with the
+// precompiled header means defined ahead of them (b71b60, b71b64)
+uint32 CFileMgr::ms_layerStart;
+int32 CFileMgr::ms_dualLayer;
+char CFileMgr::ms_rootDirName[128];
+char CFileMgr::ms_dirName[128];
+
+void CFileMgr::Initialise()
+{
+    getcwd(ms_rootDirName, 128);
+    strcat(ms_rootDirName, "\\");
+}
+
+void CFileMgr::ChangeDir(const char *pDirName)
+{
+    if (*pDirName == '\\')
+    {
+        strcpy(ms_dirName, ms_rootDirName);
+        pDirName++;
+    }
+
+    if (*pDirName != '\0')
+    {
+        strcat(ms_dirName, pDirName);
+        if (pDirName[strlen(pDirName) - 1] != '\\')
+            strcat(ms_dirName, "\\");
+    }
+
+    chdir(ms_dirName);
+}
+
+void CFileMgr::SetDir(const char *pDirName)
+{
+    strcpy(ms_dirName, ms_rootDirName);
+    if (*pDirName != '\0')
+    {
+        strcat(ms_dirName, pDirName);
+        if (pDirName[strlen(pDirName) - 1] != '\\')
+            strcat(ms_dirName, "\\");
+    }
+
+    chdir(ms_dirName);
+}
+
+void CFileMgr::SetDirMyDocuments()
+{
+    strcpy(ms_dirName, InitUserDirectories());
+    chdir(ms_dirName);
+}
+
+int32 CFileMgr::LoadFile(const char *pFilename, uint8 *pBuffer, int32 bufferSize, const char *pReadString)
+{
+    FILE *fp = fopen(pFilename, pReadString);
+    if (fp == NULL)
+        return -1;
+
+    int32 total = 0;
+    int32 numRead;
+    do
+    {
+        numRead = (int32)fread(&pBuffer[total], 1, 0x4000, fp);
+        if (numRead < 0)
+            return -1;
+        total += numRead;
+    } while (numRead == 0x4000);
+
+    pBuffer[total] = 0;
+    fclose(fp);
+    return total;
+}
+
+s_native CFileMgr::OpenFile(const char *pFilename, const char *pReadString)
+{
+    return FILE_HANDLE(fopen(pFilename, pReadString));
+}
+
+s_native CFileMgr::OpenFileForWriting(const char *pFilename)
+{
+    return OpenFile(pFilename, "wb");
+}
+
+s_native CFileMgr::OpenFileForAppending(const char *pFilename)
+{
+    return OpenFile(pFilename, "a");
+}
+
+int32 CFileMgr::Read(s_native id, char *pData, int32 size)
+{
+    return (int32)fread(pData, 1, size, HANDLE_FILE(id));
+}
+
+int32 CFileMgr::Write(s_native id, char *pData, int32 size)
+{
+    return (int32)fwrite(pData, 1, size, HANDLE_FILE(id));
+}
+
+bool CFileMgr::Seek(s_native id, int32 offset, int32 origin)
+{
+    return fseek(HANDLE_FILE(id), offset, origin);
+}
+
+bool CFileMgr::ReadLine(s_native id, char *pLine, int32 maxLen)
+{
+    return fgets(pLine, maxLen, HANDLE_FILE(id));
+}
+
+int32 CFileMgr::CloseFile(s_native id)
+{
+    return fclose(HANDLE_FILE(id));
+}
+
+int32 CFileMgr::GetTotalSize(s_native id)
+{
+    int32 pos = RwOsGetFileInterface()->rwftell(HANDLE_FILE(id));
+    RwOsGetFileInterface()->rwfseek(HANDLE_FILE(id), 0, SEEK_END);
+    int32 size = RwOsGetFileInterface()->rwftell(HANDLE_FILE(id));
+    RwOsGetFileInterface()->rwfseek(HANDLE_FILE(id), pos, SEEK_SET);
+    return size;
+}
+
+int32 CFileMgr::Tell(s_native id)
+{
+    return RwOsGetFileInterface()->rwftell(HANDLE_FILE(id));
+}
+
+void CFileMgr::InitCdSystem()
+{
+}
+
+void CFileMgr::InitCd()
+{
+}
+
+int CFileMgr::GetErrorReadWrite(s_native FileHandle)
+{
+    return ferror(HANDLE_FILE(FileHandle));
+}
+
+int32 CFileMgr::GetCdError()
+{
+    return 0;
+}
+
+const char *CFileMgr::GetCdErrorString(int32 err)
+{
+    return NULL;
+}
+
+bool CFileMgr::GetCdFile(const char *pFilename, uint32 &posn, uint32 &size)
+{
+    return false;
+}
+
+int32 CFileMgr::ReadCd(uint32 sector, char *pData, uint32 size)
+{
+    return 0;
+}
+
+bool CFileMgr::SyncCd()
+{
+    return false;
+}

@@ -1,0 +1,22 @@
+--- a/include/capstone/platform.h
++++ b/include/capstone/platform.h
+@@ -45,8 +45,8 @@ typedef signed int   int32_t;
+ typedef unsigned char  uint8_t;
+ typedef unsigned short uint16_t;
+ typedef unsigned int   uint32_t;
+-typedef signed long long   int64_t;
+-typedef unsigned long long uint64_t;
++typedef signed __int64   int64_t;
++typedef unsigned __int64 uint64_t;
+ #endif  // defined(_MSC_VER) && (_MSC_VER <= 1600 || defined(_KERNEL_MODE))
+ 
+ #if defined(_MSC_VER) && (_MSC_VER < 1600 || defined(_KERNEL_MODE))
+@@ -70,7 +70,7 @@ typedef unsigned long long uint64_t;
+ #endif
+ 
+ #define __PRI_8_LENGTH_MODIFIER__ "hh"
+-#define __PRI_64_LENGTH_MODIFIER__ "ll"
++#define __PRI_64_LENGTH_MODIFIER__ "I64"
+ 
+ #define PRId8         __PRI_8_LENGTH_MODIFIER__ "d"
+ #define PRIi8         __PRI_8_LENGTH_MODIFIER__ "i"

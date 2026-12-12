@@ -75,3 +75,17 @@ SANCORE está en desarrollo y **puede fallar**. Las funciones, controles y carac
   <img src="assets/icon.png" alt="SANCORE" width="56"><br>
   <sub>SANCORE · Beta</sub>
 </p>
+
+---
+
+## Código fuente y compilación
+
+El código fuente completo (licencia **GPLv3**) está en este repositorio:
+
+- `engine/` – motor (port de Linux de *gtasa-pc-matching*: SDL2 + GLES2 + OpenAL).
+- `app/android/` – app Android (lanzador, controles táctiles, configuración).
+- `.github/workflows/engine-android.yml` – compilación en GitHub Actions; en cada push a `main` genera el APK y lo publica en **Releases** (`v0.1.0-beta`).
+
+Para compilar tu propia copia: haz un fork y ejecuta el workflow (Actions → *Motor Android* → Run workflow).
+
+**Nota:** las imágenes de fondo del menú, el mapa y el logo incluidas aquí son marcadores de posición neutros. No se distribuye ningún archivo de GTA San Andreas; necesitas tu propia copia legal.

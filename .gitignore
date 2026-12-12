@@ -1,0 +1,6 @@
+build/
+.gradle/
+*.apk
+*.so
+local.properties
+.cxx/
