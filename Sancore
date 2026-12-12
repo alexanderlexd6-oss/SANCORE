@@ -1,0 +1,151 @@
+SANCORE — Historia del proyecto
+
+El comienzo de una idea
+
+Fecha de inicio: 29 de noviembre de 2026
+
+SANCORE nació con una idea: crear una versión nativa de Grand Theft Auto: San Andreas para Android basada en la versión de PC original.
+
+El objetivo no era simplemente ejecutar el juego mediante un emulador. Queríamos conseguir una experiencia propia, con compatibilidad con dispositivos Android, controles táctiles, buen rendimiento y la posibilidad de ampliar el proyecto con modificaciones.
+
+La idea comenzó con la creación de un repositorio en GitHub y la investigación de diferentes alternativas para llevar GTA San Andreas de PC a Android.
+
+Primera etapa — Explorando posibilidades
+
+Al principio se estudiaron diferentes proyectos y tecnologías que podían servir como punto de partida.
+
+Entre las alternativas investigadas estaban:
+
+- San Andreas Unity.
+- openSA.
+- GTA San Andreas Reversed Android.
+
+La intención era encontrar una base que permitiera aprovechar los recursos del juego original sin tener que reconstruir todo desde cero.
+
+Sin embargo, pronto quedó claro que el proyecto necesitaría una estrategia más específica.
+
+Segunda etapa — El objetivo de ejecutar la versión de PC
+
+El proyecto comenzó a centrarse en la versión original de PC, especialmente en GTA San Andreas 1.0 US.
+
+La meta era conservar la mayor cantidad posible de elementos originales:
+
+- El mundo de San Andreas.
+- Carl Johnson (CJ).
+- Vehículos y peatones.
+- Misiones y cinematográficas.
+- Audio original.
+- Compatibilidad con modificaciones.
+
+También se buscaba que el proyecto pudiera funcionar directamente en Android, sin depender permanentemente de un ordenador.
+
+Tercera etapa — Primeros experimentos técnicos
+
+Durante el desarrollo se exploraron diferentes caminos para ejecutar el código original del juego.
+
+Uno de los enfoques investigados fue la recompilación del ejecutable de PC mediante herramientas relacionadas con LLVM y otros sistemas de traducción de código.
+
+El proyecto experimentó con bibliotecas, funciones, audio y renderizado.
+
+También se realizaron pruebas con tecnologías como Direct3D, wgpu y DirectSound.
+
+Aunque se consiguieron avances técnicos importantes, aparecieron dificultades de compatibilidad y estabilidad.
+
+Esto llevó a reconsiderar la arquitectura.
+
+Cuarta etapa — Un cambio de estrategia
+
+En lugar de continuar dependiendo exclusivamente de la recompilación del ejecutable, se comenzó a investigar una alternativa basada en una implementación del código del juego en C++.
+
+Aquí apareció una nueva oportunidad: el proyecto gtasa-pc-matching.
+
+Esta base resultaba especialmente interesante porque contaba con una estructura de código nativa y una ruta de compilación para Linux, incluyendo soporte ARM64, SDL2, OpenGL ES 2 y OpenAL.
+
+Era una arquitectura mucho más cercana a lo que necesitábamos para desarrollar una versión Android.
+
+El proyecto comenzó a tomar una dirección diferente: adaptar una base de código existente para construir nuestra propia experiencia en Android.
+
+Quinta etapa — Nace SANCORE
+
+Diciembre de 2026
+
+Después de diferentes experimentos, cambios de dirección y análisis técnicos, el proyecto adoptó oficialmente el nombre:
+
+SANCORE
+
+SANCORE representa la nueva etapa del proyecto.
+
+Ya no se trataba únicamente de conseguir que GTA San Andreas arrancara en un teléfono. La intención era desarrollar una plataforma propia de ejecución y adaptación para Android, con una interfaz personalizada y herramientas diseñadas para dispositivos móviles.
+
+Se establecieron nuevos objetivos:
+
+- Menú principal personalizado.
+- Controles táctiles configurables.
+- Detección de hardware y memoria RAM.
+- Adaptación para Snapdragon y MediaTek.
+- Opciones gráficas y de rendimiento.
+- Resolución configurable hasta 1080p.
+- Cinematográficas a pantalla completa.
+- Objetivo de 60 FPS cuando el dispositivo lo permita.
+- Compatibilidad progresiva con modificaciones.
+- Sistema CLEO y soporte para scripts compatibles.
+- Posibilidad de incorporar multijugador en el futuro.
+
+Sexta etapa — El primer gran avance
+
+Uno de los momentos más importantes llegó cuando se consiguió abrir una compilación del proyecto en Android.
+
+El juego llegó a iniciar y mostrar su entorno, demostrando que la adaptación tenía posibilidades reales.
+
+Pero todavía existían problemas:
+
+- Los controles táctiles no eran detectados correctamente.
+- La introducción cinematográfica no aparecía como se esperaba.
+- Faltaban configuraciones importantes.
+- Era necesario mejorar la integración del motor con Android.
+
+En lugar de considerar esto como el final, se convirtió en una nueva lista de objetivos de desarrollo.
+
+Séptima etapa — Expansión del proyecto
+
+SANCORE comenzó a plantearse como algo más grande que una simple adaptación.
+
+Se empezó a planificar una interfaz con diferentes apartados:
+
+- Modo historia: acceso a la experiencia principal.
+- Multijugador: espacio reservado para futuras funciones online.
+- Ajustes: configuración gráfica, controles y rendimiento.
+- Diagnóstico: información del dispositivo y compatibilidad.
+- CLEO: acceso cuando el sistema de scripts esté disponible.
+
+También se planteó una futura adaptación de SA:COOP, que requerirá investigación y trabajo de compatibilidad con la arquitectura de SANCORE.
+
+Filosofía del proyecto
+
+SANCORE busca ofrecer una experiencia basada en el GTA San Andreas original de PC, adaptada a las posibilidades de Android.
+
+No todos los dispositivos tienen el mismo hardware. Por eso, el proyecto busca una adaptación inteligente que tenga en cuenta el procesador, la GPU, la memoria y las capacidades gráficas.
+
+El objetivo no es prometer que todos los teléfonos alcanzarán el mismo rendimiento, sino conseguir la mejor experiencia posible dentro de sus capacidades.
+
+El futuro de SANCORE
+
+El desarrollo continúa.
+
+Todavía quedan desafíos de rendimiento, compatibilidad, controles, modificaciones y multijugador.
+
+Cada prueba representa una oportunidad para mejorar la arquitectura y acercarnos al objetivo original.
+
+SANCORE comenzó como una idea el 29 de noviembre de 2026. Desde entonces, pasó por diferentes experimentos, cambios de estrategia y avances hasta convertirse en un proyecto con identidad propia.
+
+No se trata solamente de abrir un juego en Android. Se trata de construir algo propio a partir de una idea que parecía difícil de alcanzar.
+
+---
+
+SANCORE
+
+Created and developed by Alexanderlexd.
+
+Independent community development project.
+
+This project is not affiliated with Rockstar Games or Take-Two Interactive.
